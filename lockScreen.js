@@ -11,6 +11,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {logErrorUnlessCancelled} from 'resource:///org/gnome/shell/misc/errorUtils.js';
 
 import {DisplayPower} from './display.js';
+import {LockBlur} from './lockBlur.js';
 import {Setup, whyNotPlaying} from './setup.js';
 import {Timers} from './timing.js';
 import {Video} from './video.js';
@@ -54,6 +55,7 @@ export class LockScreen {
                 /* eslint-enable no-invalid-this */
             });
 
+        this._blur = new LockBlur(settings);
         Main.screenShield.connectObject('locked-changed',
             () => this._onLockedChanged(), this);
         this._power = new DisplayPower(() => this._onDisplayPower());
@@ -70,6 +72,8 @@ export class LockScreen {
         this._injectionManager.clear();
         this._injectionManager = null;
 
+        this._blur.destroy();
+        this._blur = null;
         Main.screenShield.disconnectObject(this);
         this._power.destroy();
         this._power = null;

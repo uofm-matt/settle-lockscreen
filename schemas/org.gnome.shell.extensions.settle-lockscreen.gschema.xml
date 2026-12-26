@@ -33,5 +33,29 @@
       <summary>Decode the video on the GPU when it can</summary>
       <description>Turn off if the video glitches or tears on your GPU.</description>
     </key>
+    <key name="clock-blur" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>Blur while the lock screen shows the clock</summary>
+      <description>Percent of the shell's own. 0 is none, 100 leaves the lock screen as the shell draws it.</description>
+    </key>
+    <key name="clock-dim" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>Darkening while the lock screen shows the clock</summary>
+      <description>Percent of the shell's own. 0 is none, 100 leaves the lock screen as the shell draws it.</description>
+    </key>
+    <key name="prompt-blur" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>Blur while the lock screen asks for the password</summary>
+      <description>Percent of the shell's own. 0 is none, 100 leaves the lock screen as the shell draws it.</description>
+    </key>
+    <key name="prompt-dim" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>Darkening while the lock screen asks for the password</summary>
+      <description>Percent of the shell's own. 0 is none, 100 leaves the lock screen as the shell draws it.</description>
+    </key>
   </schema>
 </schemalist>

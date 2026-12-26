@@ -23,8 +23,8 @@ esac
 
 uuid=settle-lockscreen@uofm-matt.github.io
 schema=schemas/org.gnome.shell.extensions.settle-lockscreen
-sources="lockScreen.js video.js player.js cover.js display.js timing.js
-    setup.js LICENSE"
+sources="lockScreen.js lockBlur.js blend.js video.js player.js cover.js
+    display.js timing.js setup.js LICENSE"
 repo=$PWD
 
 tmp=$(mktemp -d)

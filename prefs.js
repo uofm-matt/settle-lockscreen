@@ -116,6 +116,20 @@ export default class SettleLockscreenPreferences extends ExtensionPreferences {
         group.add(switchRow(settings, 'play-in-power-saver',
             'Play in power saver', null));
 
+        const look = new Adw.PreferencesGroup({
+            title: 'Lock screen',
+            description: 'Percent of GNOME’s own blur and darkening',
+        });
+        page.add(look);
+        look.add(spinRow(settings, 'clock-blur', 'Blur behind the clock',
+            null, 0, 100, 5));
+        look.add(spinRow(settings, 'clock-dim', 'Darkening behind the clock',
+            null, 0, 100, 5));
+        look.add(spinRow(settings, 'prompt-blur', 'Blur behind the password',
+            null, 0, 100, 5));
+        look.add(spinRow(settings, 'prompt-dim',
+            'Darkening behind the password', null, 0, 100, 5));
+
         window.add(page);
     }
 
