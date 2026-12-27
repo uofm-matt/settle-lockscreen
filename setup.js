@@ -7,8 +7,6 @@ import GLib from 'gi://GLib';
 Gio._promisify(Gio.File.prototype, 'load_contents_async');
 Gio._promisify(Gio.DBusConnection.prototype, 'call');
 
-const FIRST_FRAME = 'first-frame.jpg';
-const STOP_FRAME = 'stop-frame.png';
 const NEW_FRAME = 'new-frame.png';
 
 // The shell has a lock screen only when GDM answers this, as in canLock() in
@@ -47,9 +45,15 @@ export function whyNotPlaying(settings, path) {
 }
 
 // The user's setup and the extension's files; no shell imports, for prefs.
+// With a video of its own, the dark style has its own files and wallpaper,
+// and everything here is about one style: the current one, unless given.
 export class Setup {
-    constructor(settings) {
+    constructor(settings, dark = null) {
         this._settings = settings;
+        this._dark = dark;
+        this.interface = new Gio.Settings({
+            schema_id: 'org.gnome.desktop.interface',
+        });
         this.background = new Gio.Settings({
             schema_id: 'org.gnome.desktop.background',
         });
@@ -61,12 +65,36 @@ export class Setup {
         return GLib.build_filenamev([this.dataDir, name]);
     }
 
+    get hasDarkVideo() {
+        return this._settings.get_string('video-path-dark') !== '';
+    }
+
+    get isDark() {
+        return this.hasDarkVideo && (this._dark ??
+            this.interface.get_string('color-scheme') === 'prefer-dark');
+    }
+
+    // one setup for each style that has its own video
+    get styles() {
+        return this.hasDarkVideo
+            ? [false, true].map(dark => new Setup(this._settings, dark))
+            : [this];
+    }
+
+    _stylePath(name, extension) {
+        return this.path(`${name}${this.isDark ? '-dark' : ''}.${extension}`);
+    }
+
     get firstFrame() {
-        return this.path(FIRST_FRAME);
+        return this._stylePath('first-frame', 'jpg');
     }
 
     get stopFrame() {
-        return this.path(STOP_FRAME);
+        return this._stylePath('stop-frame', 'png');
+    }
+
+    get stateFile() {
+        return this._stylePath('state', 'json');
     }
 
     get newFrame() {
@@ -74,16 +102,23 @@ export class Setup {
     }
 
     get videoPath() {
+        if (this.isDark)
+            return this._settings.get_string('video-path-dark');
+
         return this._settings.get_string('video-path') ||
             this.path('clip.mp4');
     }
 
-    // the picture the light and the dark wallpaper share, or null
+    // The style's picture. With one video for both styles, the picture the
+    // light and the dark wallpaper share, or null.
     get wallpaper() {
         const [light, dark] = ['picture-uri', 'picture-uri-dark'].map(key => {
             const uri = this.background.get_string(key);
             return uri ? Gio.File.new_for_uri(uri).get_path() : null;
         });
+        if (this.hasDarkVideo)
+            return this.isDark ? dark : light;
+
         return light === dark ? light : null;
     }
 
@@ -103,7 +138,7 @@ export class Setup {
 
         let state;
         try {
-            const [bytes] = await Gio.File.new_for_path(this.path('state.json'))
+            const [bytes] = await Gio.File.new_for_path(this.stateFile)
                 .load_contents_async(cancellable);
             state = JSON.parse(new TextDecoder().decode(bytes));
         } catch {
@@ -119,12 +154,25 @@ export class Setup {
         if (!await haveGdm())
             return 'without GDM, GNOME Shell has no lock screen';
 
+        for (const style of this.styles) {
+            // eslint-disable-next-line no-await-in-loop
+            const why = await style._whyStyleIdle();
+            if (why)
+                return why;
+        }
+        return null;
+    }
+
+    async _whyStyleIdle() {
         const why = whyNotPlaying(this._settings, this.videoPath);
         if (why)
             return why;
 
         if (await this.resumePosition() === null) {
-            return 'the wallpaper, light and dark, is neither ' +
+            const which = this.isDark ? 'dark' : 'light';
+            const wallpaper = this.hasDarkVideo
+                ? `the ${which} wallpaper` : 'the wallpaper, light and dark,';
+            return `${wallpaper} is neither ` +
                 `${this.firstFrame} nor this video's last stop`;
         }
         return null;
@@ -132,8 +180,10 @@ export class Setup {
 
     setWallpaper(path) {
         const uri = Gio.File.new_for_path(path).get_uri();
-        this.background.set_string('picture-uri', uri);
-        this.background.set_string('picture-uri-dark', uri);
+        if (!this.isDark)
+            this.background.set_string('picture-uri', uri);
+        if (this.isDark || !this.hasDarkVideo)
+            this.background.set_string('picture-uri-dark', uri);
     }
 
     // The new frame becomes the stop frame and the wallpaper. The clip is the
@@ -142,7 +192,7 @@ export class Setup {
         Gio.File.new_for_path(this.newFrame).move(
             Gio.File.new_for_path(this.stopFrame),
             Gio.FileCopyFlags.OVERWRITE, null, null);
-        GLib.file_set_contents(this.path('state.json'),
+        GLib.file_set_contents(this.stateFile,
             JSON.stringify({position, clip}));
         this.setWallpaper(this.stopFrame);
     }

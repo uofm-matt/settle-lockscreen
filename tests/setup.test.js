@@ -86,6 +86,35 @@ export const tests = {
         assertEqual(await setup.resumePosition(), null, 'another clip');
     },
 
+    async 'a dark video keeps its own files, state and wallpaper'() {
+        const style = value =>
+            setup.interface.set_string('color-scheme', value);
+        settings.set_string('video-path-dark', '/night.mp4');
+        try {
+            style('default');
+            assertEqual(setup.videoPath, clip, 'light video');
+            style('prefer-dark');
+            assertEqual(setup.videoPath, '/night.mp4', 'dark video');
+            assertEqual(setup.firstFrame, setup.path('first-frame-dark.jpg'),
+                'dark first frame');
+
+            useWallpaper(setup.path('first-frame.jpg'), setup.firstFrame);
+            GLib.file_set_contents(setup.newFrame, 'night');
+            setup.useNewFrame(7, '/night.mp4');
+            assertEqual(await setup.resumePosition(), 7, 'dark position');
+            assertEqual(setup.background.get_string('picture-uri'),
+                Gio.File.new_for_path(setup.path('first-frame.jpg')).get_uri(),
+                'light wallpaper');
+
+            style('default');
+            assertEqual(await setup.resumePosition(), 0, 'light position');
+        } finally {
+            settings.reset('video-path-dark');
+            setup.interface.reset('color-scheme');
+        }
+        assertEqual(setup.ownsWallpaper(), false, 'owned with one video');
+    },
+
     'why a video cannot play'() {
         const path = GLib.getenv('PATH');
         const bin = setup.path('bin');

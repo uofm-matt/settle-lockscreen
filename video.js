@@ -118,9 +118,9 @@ export class Video {
         this.setPlaying(displayOn);
     }
 
-    slowToStop(delay, ramp, cancellable) {
+    slowToStop(delay, ramp, cancellable, atEnd = false) {
         this._budget.pause();
-        return this._player.slowToStop(delay, ramp, cancellable);
+        return this._player.slowToStop(delay, ramp, cancellable, atEnd);
     }
 
     screenshot(path) {

@@ -10,6 +10,8 @@ The frame reaches the user's session through `/run/settle-lockscreen-login/`, as
 
 The frame and the user name stay readable by every local user until a login more than two minutes later leaves its own frame, which clears the older ones, or the machine restarts. So the greeter's clip should be one every user may see, as one under `/usr/local/share` is. Login names are visible through `loginctl` anyway. Any process in the `gdm` group can write there, so the session decodes only regular files that name its own user and its own clip.
 
+With `settle-at-end` in the user's settings, the session does not stop at that frame. A second after the shell's startup is complete, `LockScreen.playOn()` starts mpv at the frame's position, over the desktop and the overview's workspaces, and the video plays to the end of the clip and settles there as after an unlock. Signing in takes no longer for it. The login screen itself ignores the key. A workspace in the overview has square corners while the video plays over it.
+
 ## What a system install needs
 
 Nothing in this repository does this; whatever installs the extension system-wide must.

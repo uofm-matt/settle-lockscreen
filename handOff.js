@@ -187,22 +187,23 @@ async function findFrame(user, clip, cancellable) {
  *
  * @param {object} setup the user's Setup
  * @param {Gio.Cancellable} cancellable cancelled once the frame is not wanted
+ * @returns {boolean} whether the wallpaper is now this login's frame
  */
 export async function takeFrame(setup, cancellable) {
     if (!setup.ownsWallpaper())
-        return;
+        return false;
 
     const wallpaper = setup.wallpaper;
     const clip = setup.videoPath;
     const found = await findFrame(GLib.get_user_name(), clip, cancellable);
     if (!found)
-        return;
+        return false;
 
     const stamp = Gio.File.new_for_path(setup.path('login-frame-stamp'));
     if (stamp.query_exists(null)) {
         const [seen] = await stamp.load_contents_async(cancellable);
         if (new TextDecoder().decode(seen) === found.stamp)
-            return;
+            return setup.wallpaper === setup.stopFrame;
     }
 
     const [bytes] = await found.frame.load_bytes_async(cancellable);
@@ -213,9 +214,10 @@ export async function takeFrame(setup, cancellable) {
     // the user may have chosen another wallpaper meanwhile
     if (setup.wallpaper !== wallpaper) {
         GLib.unlink(setup.newFrame);
-        return;
+        return false;
     }
 
     setup.useNewFrame(found.position, clip);
     GLib.file_set_contents(stamp.get_path(), found.stamp);
+    return true;
 }

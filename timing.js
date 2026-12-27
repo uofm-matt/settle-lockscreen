@@ -46,6 +46,27 @@ export class Timers {
     }
 }
 
+// how far before the clip's end a stop aims, so that it does not slip past
+const END_MARGIN_MS = 100;
+
+/**
+ * @param {number} position where the clip is, in seconds
+ * @param {number} duration the clip's length, in seconds
+ * @param {number} delay the shortest time to play on, in ms
+ * @param {number} ramp how long the slow-down takes, in ms
+ * @returns {number} how long to play on, in ms, for the slow-down to stop at
+ *   the clip's end; one more round if this end is too close
+ */
+export function delayToEnd(position, duration, delay, ramp) {
+    const round = duration * 1000;
+    if (!(round > 0))
+        return delay;
+
+    // slowing evenly to a stop covers half of what full speed would
+    const left = round - position * 1000 - ramp / 2 - END_MARGIN_MS;
+    return left + Math.max(Math.ceil((delay - left) / round), 0) * round;
+}
+
 // Playing time while the display is on, spent once across pauses.
 export class Budget {
     constructor(allowance, onSpent) {
