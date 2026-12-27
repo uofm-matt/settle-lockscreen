@@ -5,7 +5,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {logErrorUnlessCancelled} from 'resource:///org/gnome/shell/misc/errorUtils.js';
 
-import {Timers} from './timing.js';
+import {Timers, delayToEnd} from './timing.js';
 
 Gio._promisify(Gio.DataInputStream.prototype, 'read_line_async');
 Gio._promisify(Gio.OutputStream.prototype, 'write_all_async');
@@ -168,8 +168,17 @@ export class Player {
     }
 
     // Resolves with the position it paused at.
-    async slowToStop(delay, ramp, cancellable) {
+    async slowToStop(delay, ramp, cancellable, atEnd = false) {
         await this.set('pause', false);
+        if (atEnd) {
+            // a clip without a known length stops after the plain delay
+            const [position, duration] = await Promise.all([
+                this.get('time-pos'),
+                this.get('duration').catch(() => 0),
+            ]);
+            delay = delayToEnd(position, duration, delay, ramp);
+        }
+
         await this._timers.sleep(delay, cancellable);
         for (let t = RAMP_STEP_MS; t < ramp; t += RAMP_STEP_MS) {
             // mpv will not go below 1% speed

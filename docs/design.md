@@ -17,7 +17,9 @@ The shell cannot decode video inside a wallpaper actor without stalling the comp
 1. `locked-changed` schedules a start on the next main-loop turn. At a lock, the shell disables every extension that does not run on the lock screen, and to disable one it first disables every extension enabled after it, then re-enables them. So this extension can be rebuilt several times in one turn, and starting in the next turn spawns one mpv, not several.
 2. It plays only if the wallpaper, light and dark, is the video's first frame or the frame it last stopped on, with `state.json` naming the same clip; the video exists; mpv is installed; power saver is off (unless allowed); and the display is on. Otherwise the wallpaper is left alone and nothing runs.
 3. mpv starts at the saved position. The layers go into the desktop's and the lock screen's wallpaper actors and fade in over 600 ms. Since the frame under them is the frame mpv starts on, nothing jumps. The video plays while the display is on, for `lock-play-seconds` of display-on time.
-4. At unlock it keeps moving for `settle-delay-ms`, slows to a stop over `settle-ramp-ms` and pauses. mpv saves the frame as `new-frame.png`, which becomes `stop-frame.png` and the wallpaper. Once the shell has loaded it (or after 3 s), the video fades out and mpv is stopped. Locking again during the slow-down plays on.
+4. At unlock it keeps moving for `settle-delay-ms`, slows to a stop over `settle-ramp-ms` and pauses. With `settle-at-end` it moves on until the slow-down ends at the clip's end; if fewer than `settle-delay-ms` are left before that, it plays one more round. mpv saves the frame as `new-frame.png`, which becomes `stop-frame.png` and the wallpaper. Once the shell has loaded it (or after 3 s), the video fades out and mpv is stopped. Locking again during the slow-down plays on.
+
+With `video-path-dark` set, `Setup` works on one style at a time, the one `color-scheme` names: its video, its files and its wallpaper key. A change of `color-scheme` stops the playback, and starts the other video if the screen is locked.
 
 If the wallpaper changes while the extension waits on something, even to the extension's own first frame, it stops and leaves the wallpaper alone.
 
@@ -27,6 +29,8 @@ Each use is marked `Hack:` in the code.
 
 - `BackgroundManager.prototype._createBackgroundActor`, wrapped with an `InjectionManager`: wallpaper actors the shell creates while the video plays (a monitor change, the lock screen's own) get a layer too.
 - `Main.layoutManager._bgManagers` and the unlock dialog's `_bgManagers`, reached through `Main.screenShield._dialog`: the only way to reach the wallpaper actors, and their `changed` signal says when the new wallpaper has loaded.
+- `UnlockDialog.prototype._updateBackgroundEffects`, wrapped with an `InjectionManager`, with the dialog's `_backgroundGroup` and `_adjustment`: the shell sets its blur there, and `lockBlur.js` scales it, following the adjustment from the clock (0) to the password (1). An effect that would change nothing is turned off. A disable gives the shell's values back.
+- The unlock dialog's `_bgManagers` is empty when another extension has replaced its backgrounds. `lockBackground.js` then adds the shell's kind to `_backgroundGroup` and `_bgManagers`, where the shell or the other extension destroys them on a rebuild. They are made again on the next main-loop turn after a change of monitors or style.
 - The focus is given back to the window that had it, since mapping mpv's window took it.
 
 The system install also uses:

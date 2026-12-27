@@ -8,6 +8,11 @@
       <summary>Video to play</summary>
       <description>Any file mpv can play. Empty means clip.mp4 in ~/.local/share/settle-lockscreen.</description>
     </key>
+    <key name="video-path-dark" type="s">
+      <default>''</default>
+      <summary>Video to play in the dark style</summary>
+      <description>Any file mpv can play. Empty means the same video in both styles.</description>
+    </key>
     <key name="lock-play-seconds" type="i">
       <range min="5" max="3600"/>
       <default>120</default>
@@ -24,6 +29,11 @@
       <default>1500</default>
       <summary>How long the slow-down to a stop takes</summary>
     </key>
+    <key name="settle-at-end" type="b">
+      <default>false</default>
+      <summary>Play on to the end of the clip before it stops</summary>
+      <description>The slow-down then ends where the clip does, however long that takes. settle-delay-ms is the least it plays on. After a login with the login screen set up, the video plays on over the desktop from the login screen's last frame.</description>
+    </key>
     <key name="play-in-power-saver" type="b">
       <default>false</default>
       <summary>Play while the power-saver profile is on</summary>
@@ -32,6 +42,30 @@
       <default>true</default>
       <summary>Decode the video on the GPU when it can</summary>
       <description>Turn off if the video glitches or tears on your GPU.</description>
+    </key>
+    <key name="clock-blur" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>Blur while the lock screen shows the clock</summary>
+      <description>Percent of the shell's own. 0 is none, 100 leaves the lock screen as the shell draws it.</description>
+    </key>
+    <key name="clock-dim" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>Darkening while the lock screen shows the clock</summary>
+      <description>Percent of the shell's own. 0 is none, 100 leaves the lock screen as the shell draws it.</description>
+    </key>
+    <key name="prompt-blur" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>Blur while the lock screen asks for the password</summary>
+      <description>Percent of the shell's own. 0 is none, 100 leaves the lock screen as the shell draws it.</description>
+    </key>
+    <key name="prompt-dim" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>Darkening while the lock screen asks for the password</summary>
+      <description>Percent of the shell's own. 0 is none, 100 leaves the lock screen as the shell draws it.</description>
     </key>
   </schema>
 </schemalist>

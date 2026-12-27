@@ -118,9 +118,13 @@ export class Video {
         this.setPlaying(displayOn);
     }
 
-    slowToStop(delay, ramp, cancellable) {
+    slowToStop(delay, ramp, cancellable, atEnd = false) {
         this._budget.pause();
-        return this._player.slowToStop(delay, ramp, cancellable);
+        return this._player.slowToStop(delay, ramp, cancellable, atEnd);
+    }
+
+    position() {
+        return this._player.get('time-pos');
     }
 
     screenshot(path) {
@@ -134,7 +138,7 @@ export class Video {
 
     stop() {
         this._timers.clear();
-        this._adoption.reject(new GLib.Error(Gio.IOErrorEnum,
+        this._adoption?.reject(new GLib.Error(Gio.IOErrorEnum,
             Gio.IOErrorEnum.CANCELLED, 'Video stopped'));
         this._budget.pause();
         this.clearLayers();

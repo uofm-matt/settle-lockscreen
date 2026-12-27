@@ -111,7 +111,8 @@ async function clipIdentity(path, cancellable) {
 
 /**
  * @param {Function} screenshot saves the paused frame to the path it is given
- * @param {object} frame its position, user and clip
+ * @param {object} frame its position, user and clip, and whether it is dark
+ *   if the style was switched on the login screen
  * @param {Gio.Cancellable} cancellable cancelled once the frame is not wanted
  */
 export async function leaveFrame(screenshot, frame, cancellable) {
@@ -134,6 +135,7 @@ export async function leaveFrame(screenshot, frame, cancellable) {
         position: frame.position,
         user: frame.user,
         clip: await clipIdentity(frame.clip, cancellable),
+        dark: frame.dark,
     };
     GLib.file_set_contents(`${base}.json`, JSON.stringify(state));
     makeReadable(`${base}.json`);
@@ -144,18 +146,18 @@ async function readState(info, cancellable) {
     try {
         const [bytes] = await child(info.get_name())
             .load_contents_async(cancellable);
-        const {position, user, clip} =
+        const {position, user, clip, dark} =
             JSON.parse(new TextDecoder().decode(bytes));
         const time = info.get_attribute_uint64('time::modified');
-        return {stamp, position, user, clip, time};
+        return {stamp, position, user, clip, dark, time};
     } catch {
         // half-written or not ours: skip it
         return null;
     }
 }
 
-// The newest recent frame of that clip for that user, or null.
-async function findFrame(user, clip, cancellable) {
+// The newest recent frame for that user, or null.
+async function findFrame(user, cancellable) {
     if (!isHandOffDir())
         return null;
 
@@ -174,36 +176,39 @@ async function findFrame(user, clip, cancellable) {
     if (!info || !isFreshFrame(info))
         return null;
 
-    // last, and only when there is a frame: the clip may be large or remote
-    if (found.clip !== await clipIdentity(clip, cancellable))
-        return null;
-
-    return {stamp: found.stamp, position: found.position, frame};
+    return {...found, frame};
 }
 
 /**
  * At login, the login screen's frame becomes the wallpaper, if the wallpaper
- * is already the extension's.
+ * is already the extension's. A style switched on the login screen becomes
+ * the session's.
  *
  * @param {object} setup the user's Setup
  * @param {Gio.Cancellable} cancellable cancelled once the frame is not wanted
+ * @returns {boolean} whether the wallpaper is now this login's frame
  */
 export async function takeFrame(setup, cancellable) {
-    if (!setup.ownsWallpaper())
-        return;
-
-    const wallpaper = setup.wallpaper;
-    const clip = setup.videoPath;
-    const found = await findFrame(GLib.get_user_name(), clip, cancellable);
+    const found = await findFrame(GLib.get_user_name(), cancellable);
     if (!found)
-        return;
+        return false;
 
     const stamp = Gio.File.new_for_path(setup.path('login-frame-stamp'));
     if (stamp.query_exists(null)) {
         const [seen] = await stamp.load_contents_async(cancellable);
         if (new TextDecoder().decode(seen) === found.stamp)
-            return;
+            return setup.wallpaper === setup.stopFrame;
     }
+
+    const style = setup.inStyle(found.dark);
+    if (!style.ownsWallpaper())
+        return false;
+
+    const wallpaper = style.wallpaper;
+    const clip = style.videoPath;
+    // last: the clip may be large or remote
+    if (found.clip !== await clipIdentity(clip, cancellable))
+        return false;
 
     const [bytes] = await found.frame.load_bytes_async(cancellable);
     GLib.mkdir_with_parents(setup.dataDir, 0o755);
@@ -211,11 +216,14 @@ export async function takeFrame(setup, cancellable) {
         .replace_contents_bytes_async(bytes, null, false,
             Gio.FileCreateFlags.REPLACE_DESTINATION, cancellable);
     // the user may have chosen another wallpaper meanwhile
-    if (setup.wallpaper !== wallpaper) {
+    if (style.wallpaper !== wallpaper) {
         GLib.unlink(setup.newFrame);
-        return;
+        return false;
     }
 
-    setup.useNewFrame(found.position, clip);
+    style.useNewFrame(found.position, clip);
+    if (style.isDark !== setup.isDark)
+        setup.setStyle(style.isDark);
     GLib.file_set_contents(stamp.get_path(), found.stamp);
+    return true;
 }

@@ -4,7 +4,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-import {Budget, Timers} from '../timing.js';
+import {Budget, Timers, delayToEnd} from '../timing.js';
 import {assertEqual, wait} from './assert.js';
 
 async function outcome(promise) {
@@ -54,6 +54,21 @@ export const tests = {
         timers.clear();
         assertEqual(await Promise.all(sleeps), ['cancelled', 'cancelled'],
             'outcomes');
+    },
+
+    'a stop at the end counts what the slow-down covers'() {
+        // 20 s clip, 1.5 s slow-down: 0.75 s, and 0.1 s to spare
+        assertEqual(delayToEnd(10, 20, 1000, 1500), 9150, 'mid-clip');
+        assertEqual(delayToEnd(0, 20, 1000, 1500), 19150, 'at the start');
+    },
+
+    'a stop at an end that is too close waits for the next'() {
+        assertEqual(delayToEnd(19, 20, 1000, 1500), 20150, 'long clip');
+        assertEqual(delayToEnd(0, 1, 5000, 1500), 5150, 'short clip');
+    },
+
+    'without a length the delay stays'() {
+        assertEqual(delayToEnd(3, 0, 1000, 1500), 1000, 'delay');
     },
 
     async 'a budget is spent once, across pauses'() {

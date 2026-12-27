@@ -23,8 +23,8 @@ esac
 
 uuid=settle-lockscreen@uofm-matt.github.io
 schema=schemas/org.gnome.shell.extensions.settle-lockscreen
-sources="lockScreen.js video.js player.js cover.js display.js timing.js
-    setup.js LICENSE"
+sources="lockScreen.js lockBackground.js lockBlur.js blend.js video.js
+    player.js cover.js display.js timing.js setup.js LICENSE"
 repo=$PWD
 
 tmp=$(mktemp -d)
@@ -51,8 +51,8 @@ cp $schema.gschema.xml "$build/schemas"
 
 if [ "${1:-}" = login ]; then
     cp extension-login.js "$build/extension.js"
-    cp greeter.js handOff.js takeFrame.js settle-lockscreen-login.service \
-        "$build"
+    cp greeter.js handOff.js loginStyle.js takeFrame.js \
+        settle-lockscreen-login.service "$build"
     cp $schema.login.gschema.xml "$build/schemas"
     sed 's/"unlock-dialog"\]/"unlock-dialog", "gdm"]/' metadata.json \
         >"$build/metadata.json"

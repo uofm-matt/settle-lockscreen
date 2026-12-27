@@ -7,6 +7,7 @@ import GLib from 'gi://GLib';
 import System from 'system';
 
 import {wait} from './assert.js';
+import * as blend from './blend.test.js';
 import * as setup from './setup.test.js';
 import * as timing from './timing.test.js';
 
@@ -14,7 +15,7 @@ const TIMEOUT_MS = 10000;
 
 async function run() {
     let failed = 0;
-    for (const [suite, {tests}] of Object.entries({setup, timing})) {
+    for (const [suite, {tests}] of Object.entries({blend, setup, timing})) {
         for (const [name, test] of Object.entries(tests)) {
             try {
                 // eslint-disable-next-line no-await-in-loop
